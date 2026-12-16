@@ -13,3 +13,14 @@
 - None yet; need to ensure the deterministic cost engine strictly avoids double-counting caching + downgrade savings tomorrow.
 **Tomorrow:**
 - Implement the deterministic 6-lever cost engine (`src/lib/costEngine.ts`), write 8+ Vitest unit tests (`TESTS.md`), and build the persistent multi-line Workload Form UI.
+
+## Day 2 — 2026-12-16
+**Hours worked:** 3
+**Shipped today:**
+- Fixed GitHub Actions CI `Type check` step in `.github/workflows/ci.yml` to run `npx next typegen && npx tsc --noEmit` before checking types on a clean checkout.
+- Built deterministic 6-lever cost optimization engine (`src/lib/costEngine.ts`) covering model downgrade, prompt caching, batch processing, tiered routing (60% easy -> small tier), and Meterline 20% token compression without double-counting.
+- Added 10 Vitest unit tests in `src/lib/__tests__/costEngine.test.ts` (bringing total suite to 12 tests) and documented the test inventory in `TESTS.md`.
+- Built persistent multi-line workload calculator (`src/components/WorkloadCalculator.tsx`) with `localStorage` persistence and wired it into `src/app/page.tsx`.
+**Learned:** Next.js 16 `tsconfig.json` references `.next/types/**/*.ts`, so CI must generate route types via `npx next typegen` before running `tsc --noEmit`.
+**Stuck on:** None.
+**Tomorrow:** Build `/api/intake` plain-English workload parser with strict schema validation and integrate it into the calculator UI.
