@@ -12,7 +12,7 @@ npm test
 
 ---
 
-## Test Inventory (12 Tests Total)
+## Test Inventory (18 Tests Total)
 
 ### 1. `src/data/__tests__/models.test.ts` (2 tests)
 - `includes all six required providers with frontier, mid, and small models each`: Verifies OpenAI, Anthropic, Google, Mistral, DeepSeek, and Groq each have all 3 quality tiers.
@@ -29,3 +29,11 @@ npm test
 - `flags low-savings workloads (< $50/month) honestly as already efficient`: Verifies `isAlreadyEfficient` threshold (`< $50/month`).
 - `accepts valid structured LLM intake JSON output`: Verifies Zod `IntakePayloadSchema` accepts valid AI-extracted workloads.
 - `rejects malformed LLM output with out-of-range or missing fields`: Verifies invalid LLM JSON is caught so the UI falls back to the manual form.
+
+### 3. `src/lib/__tests__/intakeParser.test.ts` (6 tests)
+- `builds a system prompt containing all catalog models and forbids cost math`: Verifies the LLM prompt restricts output to catalog models and bans pricing math.
+- `validates and canonicalizes provider to match catalog modelId`: Verifies provider normalization when an LLM returns a mismatched provider string.
+- `rejects unknown or hallucinated modelId values`: Verifies uncataloged model IDs are rejected cleanly.
+- `parses multi-workload plain English with requests, tokens, caching, and batch`: Verifies deterministic multi-line fallback extraction.
+- `tracks inferredFields when input description omits details`: Verifies missing fields are flagged for user review.
+- `POST /api/intake returns 400 on short/empty prompt and 200 on valid prompt`: Verifies API route request validation and structured response.

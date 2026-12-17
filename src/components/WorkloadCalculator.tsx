@@ -4,11 +4,18 @@ import { useEffect, useMemo, useState } from "react";
 import { MODELS, PROVIDERS, getModelsByProvider } from "@/data/models";
 import { analyzeWorkload } from "@/lib/costEngine";
 import type {
+  IntakePayload,
   ProviderId,
   QualityRequirement,
   TaskType,
   WorkloadLine,
 } from "@/types/workload";
+
+const SAMPLE_PROMPTS = [
+  "50k/mo customer support chat on Claude Sonnet 5.5, 2000 input tokens, 400 output tokens, 70% repeated system prompt",
+  "200k/mo ticket classification on GPT-4o, 800 input, 100 output, 90% batch; 40k/mo RAG Q&A on GPT-4.1, 3000 input",
+  "100k/mo nightly document summarisation on Gemini 4 Pro, 4000 input tokens, 500 output tokens",
+];
 
 const STORAGE_KEY = "tokenslash:workload:v1";
 
@@ -67,6 +74,10 @@ function formatUsd(val: number): string {
 export default function WorkloadCalculator() {
   const [lines, setLines] = useState<WorkloadLine[]>(DEFAULT_LINES);
   const [hydrated, setHydrated] = useState(false);
+  const [intakeText, setIntakeText] = useState("");
+  const [intakeLoading, setIntakeLoading] = useState(false);
+  const [intakeError, setIntakeError] = useState<string | null>(null);
+  const [intakeMeta, setIntakeMeta] = useState<{ note?: string; source?: string } | null>(null);
 
   // Restore persisted form state across page reloads
   useEffect(() => {
@@ -146,10 +157,116 @@ export default function WorkloadCalculator() {
 
   function resetDemo() {
     setLines(DEFAULT_LINES);
+    setIntakeMeta(null);
+    setIntakeError(null);
+  }
+
+  async function handleParseIntake(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    const trimmed = intakeText.trim();
+    if (trimmed.length < 3) {
+      setIntakeError("Describe your workload in at least a few words before parsing.");
+      return;
+    }
+
+    setIntakeLoading(true);
+    setIntakeError(null);
+    try {
+      const res = await fetch("/api/intake", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: trimmed }),
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        data?: IntakePayload;
+        source?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.data) {
+        setIntakeError(json.error ?? "Failed to parse workload description.");
+        return;
+      }
+      setLines(json.data.lines);
+      setIntakeMeta({
+        note: json.data.assumptionsNote,
+        source: json.source,
+      });
+    } catch {
+      setIntakeError("Network error while calling /api/intake. Please try again.");
+    } finally {
+      setIntakeLoading(false);
+    }
   }
 
   return (
     <div className="space-y-10">
+      {/* Plain-English AI Intake */}
+      <section aria-labelledby="intake-heading" className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="intake-heading" className="text-xl font-semibold text-white">
+              0. Describe in Plain English (Optional Intake)
+            </h2>
+            <p className="text-sm text-slate-400">
+              Type your usage in plain English—our schema-validated parser fills the workload form below, and all cost math stays 100% deterministic.
+            </p>
+          </div>
+          {intakeMeta?.source && (
+            <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 font-mono text-xs text-sky-300">
+              source: {intakeMeta.source}
+            </span>
+          )}
+        </div>
+
+        <form onSubmit={handleParseIntake} className="space-y-3">
+          <textarea
+            aria-label="Plain-English workload description"
+            rows={3}
+            value={intakeText}
+            onChange={(e) => setIntakeText(e.target.value)}
+            placeholder="e.g. 50k/mo customer support chat on GPT-4o, ~2000 input tokens, 400 output tokens, 70% repeated system prompt; 100k/mo nightly summarization on Gemini 2.5 Pro"
+            className="w-full rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-slate-400">Try an example:</span>
+              {SAMPLE_PROMPTS.map((sample, i) => (
+                <button
+                  key={sample}
+                  type="button"
+                  onClick={() => setIntakeText(sample)}
+                  className="rounded-md border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-xs text-slate-300 hover:border-sky-500/60 hover:text-white"
+                >
+                  Example {i + 1}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="submit"
+              disabled={intakeLoading}
+              className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+            >
+              {intakeLoading ? "Parsing..." : "Parse into Workload Form"}
+            </button>
+          </div>
+        </form>
+
+        {intakeError && (
+          <div role="alert" className="mt-3 rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs text-rose-200">
+            {intakeError}
+          </div>
+        )}
+
+        {intakeMeta?.note && !intakeError && (
+          <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-950/30 px-4 py-2.5 text-xs text-amber-200">
+            <strong className="font-semibold">Assumptions:</strong> {intakeMeta.note}
+          </div>
+        )}
+      </section>
+
       {/* Workload Input Form */}
       <section aria-labelledby="workload-heading" className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -199,6 +316,14 @@ export default function WorkloadCalculator() {
                       onChange={(e) => updateLine(line.id, { label: e.target.value })}
                       className="rounded-md border border-slate-800 bg-slate-900 px-3 py-1.5 text-sm font-medium text-white focus:border-sky-500 focus:outline-none"
                     />
+                    {line.inferredFields && line.inferredFields.length > 0 && (
+                      <span
+                        title={`Inferred fields: ${line.inferredFields.join(", ")}`}
+                        className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-300"
+                      >
+                        {line.inferredFields.length} inferred
+                      </span>
+                    )}
                   </div>
                   {lines.length > 1 && (
                     <button

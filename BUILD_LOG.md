@@ -24,3 +24,14 @@
 **Learned:** Next.js 16 `tsconfig.json` references `.next/types/**/*.ts`, so CI must generate route types via `npx next typegen` before running `tsc --noEmit`.
 **Stuck on:** None.
 **Tomorrow:** Build `/api/intake` plain-English workload parser with strict schema validation and integrate it into the calculator UI.
+
+## Day 3 — 2026-12-18
+**Hours worked:** 2.5
+**Shipped today:**
+- Built `src/lib/intakeParser.ts` with `buildIntakeSystemPrompt`, strict `validateAndNormalizeIntake` (Zod + catalog `modelId` verification + canonical provider normalization), and `parsePlainEnglishFallback` for zero-key local/offline reliability.
+- Built `POST /api/intake` route handler (`src/app/api/intake/route.ts`) supporting `OPENAI_API_KEY` and `GEMINI_API_KEY` with strict schema validation and deterministic fallback.
+- Integrated "0. Describe in Plain English (Optional Intake)" into `src/components/WorkloadCalculator.tsx` with 3 one-click example prompts, loading/error states, assumptions banner, and `inferred` field badges on parsed workload lines.
+- Added 6 Vitest tests in `src/lib/__tests__/intakeParser.test.ts` (bringing total suite to 18 tests) and updated `TESTS.md`.
+**Learned:** Separating LLM extraction from deterministic cost math (and gating every LLM response through Zod + catalog ID checks) prevents hallucinated models and silent calculation errors.
+**Stuck on:** None.
+**Tomorrow:** Add side-by-side Model Comparison / Trade-off cards, annual savings projection, and Meterline high-savings vs already-efficient CTA polish.
