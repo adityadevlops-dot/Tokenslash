@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { MODELS, PROVIDERS, getModelsByProvider } from "@/data/models";
 import { analyzeWorkload } from "@/lib/costEngine";
+import { buildMarkdownAuditReport, computeLeverShares } from "@/lib/reportFormatter";
 import type {
   IntakePayload,
   ProviderId,
@@ -78,6 +79,8 @@ export default function WorkloadCalculator() {
   const [intakeLoading, setIntakeLoading] = useState(false);
   const [intakeError, setIntakeError] = useState<string | null>(null);
   const [intakeMeta, setIntakeMeta] = useState<{ note?: string; source?: string } | null>(null);
+  const [copiedAudit, setCopiedAudit] = useState(false);
+  const [showMeterlineModal, setShowMeterlineModal] = useState(false);
 
   // Restore persisted form state across page reloads
   useEffect(() => {
@@ -159,6 +162,28 @@ export default function WorkloadCalculator() {
     setLines(DEFAULT_LINES);
     setIntakeMeta(null);
     setIntakeError(null);
+  }
+
+  async function handleCopyAudit() {
+    if (!report) return;
+    try {
+      await navigator.clipboard.writeText(buildMarkdownAuditReport(report));
+      setCopiedAudit(true);
+      window.setTimeout(() => setCopiedAudit(false), 2000);
+    } catch {
+      // Ignore clipboard failures in restricted environments
+    }
+  }
+
+  function handleDownloadJson() {
+    if (!report) return;
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "tokenslash-cost-audit.json";
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function handleParseIntake(e?: React.FormEvent) {
@@ -498,9 +523,27 @@ export default function WorkloadCalculator() {
       {/* Deterministic Cost Breakdown */}
       {report && (
         <section aria-labelledby="results-heading" className="space-y-6">
-          <h2 id="results-heading" className="text-xl font-semibold text-white">
-            2. Deterministic Cost Breakdown
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="results-heading" className="text-xl font-semibold text-white">
+              2. Deterministic Cost Breakdown
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleCopyAudit}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-500/60 hover:text-white"
+              >
+                {copiedAudit ? "Copied Markdown!" : "Copy Cost Audit (MD)"}
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadJson}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-500/60 hover:text-white"
+              >
+                Export JSON
+              </button>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
@@ -537,15 +580,70 @@ export default function WorkloadCalculator() {
 
           {report.isHighSavings && (
             <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-5">
-              <p className="text-sm font-semibold text-emerald-300">
-                High-Savings Opportunity ({formatUsd(report.totalMonthlySavings)}/mo)
-              </p>
-              <p className="mt-1 text-sm text-slate-300">
-                Meterline&apos;s committed capacity and automated routing gateway can lock in your{" "}
-                {formatUsd(report.leverBreakdown.meterline)}/mo additional discount automatically.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-emerald-300">
+                    High-Savings Opportunity ({formatUsd(report.totalMonthlySavings)}/mo · {formatUsd(report.totalAnnualSavings)}/yr)
+                  </p>
+                  <p className="mt-1 text-sm text-slate-300">
+                    Meterline&apos;s committed capacity and automated routing gateway can lock in your{" "}
+                    {formatUsd(report.leverBreakdown.meterline)}/mo additional discount automatically.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMeterlineModal((v) => !v)}
+                  className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+                >
+                  {showMeterlineModal ? "Hide Setup Brief" : "Request Meterline Gateway"}
+                </button>
+              </div>
+              {showMeterlineModal && (
+                <div className="mt-4 rounded-lg border border-emerald-500/30 bg-slate-950/80 p-4 text-xs text-slate-300">
+                  <p className="font-semibold text-emerald-300">Meterline Rollout Summary</p>
+                  <p className="mt-1">
+                    Estimated post-optimization baseline:{" "}
+                    <span className="font-mono text-white">{formatUsd(report.optimizedMonthlySpend)}/mo</span>{" "}
+                    &rarr;{" "}
+                    <span className="font-mono text-emerald-400">
+                      {formatUsd(report.optimizedWithMeterlineSpend)}/mo
+                    </span>{" "}
+                    with Meterline 20% gateway compression. Click &ldquo;Copy Cost Audit (MD)&rdquo; above to share this audit with your infra team.
+                  </p>
+                </div>
+              )}
             </div>
           )}
+
+          {/* 6-Lever Sequential Savings Breakdown */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-white">
+                Savings by Lever (Sequential — Zero Double-Counting)
+              </h3>
+              <span className="font-mono text-xs text-slate-400">
+                Total: {formatUsd(report.totalMonthlySavings)}/mo
+              </span>
+            </div>
+            <div className="space-y-3">
+              {computeLeverShares(report).map((lever) => (
+                <div key={lever.key}>
+                  <div className="mb-1 flex items-center justify-between text-xs">
+                    <span className="text-slate-300">{lever.label}</span>
+                    <span className="font-mono text-slate-200">
+                      {formatUsd(lever.amount)}/mo ({lever.percentOfSavings}%)
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-sky-500 transition-all"
+                      style={{ width: `${Math.min(100, lever.percentOfSavings)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
           {report.isAlreadyEfficient && (
             <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
@@ -580,14 +678,53 @@ export default function WorkloadCalculator() {
                 </div>
                 <p className="mt-2 text-sm text-slate-300">{item.reason}</p>
 
+                <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+                  {item.downgradeSavings > 0 && (
+                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-sky-300">
+                      Downgrade: -{formatUsd(item.downgradeSavings)}
+                    </span>
+                  )}
+                  {item.cachingSavings > 0 && (
+                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-violet-300">
+                      Caching: -{formatUsd(item.cachingSavings)}
+                    </span>
+                  )}
+                  {item.batchSavings > 0 && (
+                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-amber-300">
+                      Batch: -{formatUsd(item.batchSavings)}
+                    </span>
+                  )}
+                  {item.routingSavings > 0 && (
+                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-cyan-300">
+                      Routing: -{formatUsd(item.routingSavings)}
+                    </span>
+                  )}
+                  {item.meterlineSavings > 0 && (
+                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-emerald-300">
+                      Meterline: -{formatUsd(item.meterlineSavings)}
+                    </span>
+                  )}
+                </div>
+
                 <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {item.topThreeOptions.map((opt) => (
+                  {item.topThreeOptions.map((opt, optIdx) => (
                     <div
                       key={opt.modelId}
-                      className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs"
+                      className={`rounded-lg border p-3 text-xs ${
+                        optIdx === 0
+                          ? "border-emerald-500/40 bg-emerald-950/20"
+                          : "border-slate-800 bg-slate-950/60"
+                      }`}
                     >
                       <div className="flex items-center justify-between font-medium text-white">
-                        <span>{opt.modelName}</span>
+                        <span className="flex items-center gap-1.5">
+                          {opt.modelName}
+                          {optIdx === 0 && (
+                            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                              Best Match
+                            </span>
+                          )}
+                        </span>
                         <span className="font-mono text-sky-400">
                           {formatUsd(opt.monthlyCostAtList)}
                         </span>

@@ -12,7 +12,7 @@ npm test
 
 ---
 
-## Test Inventory (18 Tests Total)
+## Test Inventory (21 Tests Total)
 
 ### 1. `src/data/__tests__/models.test.ts` (2 tests)
 - `includes all six required providers with frontier, mid, and small models each`: Verifies OpenAI, Anthropic, Google, Mistral, DeepSeek, and Groq each have all 3 quality tiers.
@@ -37,3 +37,8 @@ npm test
 - `parses multi-workload plain English with requests, tokens, caching, and batch`: Verifies deterministic multi-line fallback extraction.
 - `tracks inferredFields when input description omits details`: Verifies missing fields are flagged for user review.
 - `POST /api/intake returns 400 on short/empty prompt and 200 on valid prompt`: Verifies API route request validation and structured response.
+
+### 4. `src/lib/__tests__/reportFormatter.test.ts` (3 tests)
+- `computes 5 lever shares whose percentages sum near 100%`: Verifies lever share math sums cleanly without rounding drift.
+- `handles zero-savings workloads without NaN percentages`: Guards against division by zero when total savings is 0.
+- `renders a clean Markdown audit report with spend, levers, and workload summary`: Verifies Markdown audit export formatting.

@@ -35,3 +35,13 @@
 **Learned:** Separating LLM extraction from deterministic cost math (and gating every LLM response through Zod + catalog ID checks) prevents hallucinated models and silent calculation errors.
 **Stuck on:** None.
 **Tomorrow:** Add side-by-side Model Comparison / Trade-off cards, annual savings projection, and Meterline high-savings vs already-efficient CTA polish.
+
+## Day 4 — 2026-12-19
+**Hours worked:** 2.5
+**Shipped today:**
+- Added `src/lib/reportFormatter.ts` with `computeLeverShares` and `buildMarkdownAuditReport` for transparent lever attribution and shareable audit exports.
+- Upgraded `src/components/WorkloadCalculator.tsx` with a 6-lever sequential savings breakdown bar chart, per-line lever savings pills, `#1 Best Match` highlighting on model comparison cards, interactive Meterline Gateway brief toggle, and one-click **Copy Cost Audit (MD)** + **Export JSON** buttons.
+- Added 3 Vitest unit tests in `src/lib/__tests__/reportFormatter.test.ts` (bringing total suite to 21 tests) and updated `TESTS.md`.
+**Learned:** Showing exact dollar and percentage attribution per optimization lever alongside per-line pills makes the zero-double-counting guarantee immediately verifiable in the UI.
+**Stuck on:** None.
+**Tomorrow:** Final README polish, production `npm run build` verification, live deployment check, and end-to-end submission prep.
