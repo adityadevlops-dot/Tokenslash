@@ -25,6 +25,13 @@
 **Stuck on:** None.
 **Tomorrow:** Build `/api/intake` plain-English workload parser with strict schema validation and integrate it into the calculator UI.
 
+## Day 2 (Off) — 2026-12-17
+**Hours worked:** 0
+**Shipped today:** None — spent the day attending a scheduled Database Intern interview (Udu Labs) and submitting internship applications.
+**Learned:** Keeping Day 2's deterministic engine green in CI meant zero broken state while away from the repo.
+**Stuck on:** None.
+**Tomorrow:** Build `/api/intake` plain-English workload parser with strict schema validation.
+
 ## Day 3 — 2026-12-18
 **Hours worked:** 2.5
 **Shipped today:**
@@ -45,3 +52,13 @@
 **Learned:** Showing exact dollar and percentage attribution per optimization lever alongside per-line pills makes the zero-double-counting guarantee immediately verifiable in the UI.
 **Stuck on:** None.
 **Tomorrow:** Final README polish, production `npm run build` verification, live deployment check, and end-to-end submission prep.
+
+## Day 5 — 2026-12-20
+**Hours worked:** 2
+**Shipped today:**
+- Replaced boilerplate `README.md` with full TokenSlash documentation (architecture, sequential 6-lever math, `/api/intake`, local setup, and doc index).
+- Added `.env.example` documenting optional `OPENAI_API_KEY` / `GEMINI_API_KEY` configuration alongside the zero-key deterministic fallback.
+- Ran full pre-submission verification (`npm run lint`, `npx next typegen && npx tsc --noEmit`, `npm test` — 21/21 passing, and production `npm run build`).
+**Learned:** Documenting exact sequential lever ordering alongside verifiable pricing sources and deterministic tests makes cost-optimization claims auditable by engineering reviewers.
+**Stuck on:** None.
+**Next:** Final submission via Credex form and Internshala.
