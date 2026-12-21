@@ -62,3 +62,12 @@
 **Learned:** Documenting exact sequential lever ordering alongside verifiable pricing sources and deterministic tests makes cost-optimization claims auditable by engineering reviewers.
 **Stuck on:** None.
 **Next:** Final submission via Credex form and Internshala.
+
+## Day 6 — 2026-12-21
+**Hours worked:** 2
+**Shipped today:**
+- Redesigned TokenSlash UI (`src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `src/components/WorkloadCalculator.tsx`) with warm alabaster (`#FAF8F5`) surfaces, burnt orange (`#EA580C`) accents, and `Forum` display typography.
+- Added `DEVLOG.md` pointer alongside `BUILD_LOG.md` and verified all 21 Vitest tests, ESLint, TypeScript, and production `next build` pass cleanly.
+**Learned:** Swapping generic dark-slate cards for high-contrast warm editorial typography (`Forum` + tabular `JetBrains Mono`) makes financial breakdowns significantly easier to scan.
+**Stuck on:** Final Vercel production deploy & 1–2 min Loom demo recording before submitting the Credex form.
+**Next:** Deploy `main` to Vercel, add live URL + screenshots + video link to `README.md`, and submit before 11:59 PM IST.
