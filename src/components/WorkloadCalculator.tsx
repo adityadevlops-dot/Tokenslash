@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import EditorialSelect from "@/components/EditorialSelect";
 import { MODELS, PROVIDERS, getModelsByProvider } from "@/data/models";
 import { analyzeWorkload } from "@/lib/costEngine";
 import { buildMarkdownAuditReport, computeLeverShares } from "@/lib/reportFormatter";
@@ -272,7 +273,7 @@ export default function WorkloadCalculator() {
             <button
               type="submit"
               disabled={intakeLoading}
-              className="rounded-lg bg-[#EA580C] px-4 py-2 text-xs font-display text-lg text-[#1C1917] hover:bg-[#C2410C] disabled:opacity-50"
+              className="rounded-lg bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C2410C] disabled:opacity-50"
             >
               {intakeLoading ? "Parsing..." : "Parse into Workload Form"}
             </button>
@@ -314,7 +315,7 @@ export default function WorkloadCalculator() {
             <button
               type="button"
               onClick={addLine}
-              className="rounded-lg bg-[#EA580C] px-4 py-2 text-xs font-display text-lg text-[#1C1917] hover:bg-[#C2410C]"
+              className="rounded-lg bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C2410C]"
             >
               + Add Workload Line
             </button>
@@ -362,37 +363,30 @@ export default function WorkloadCalculator() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <label className="block text-xs text-[#57534E]">
-                    Provider
-                    <select
-                      value={line.provider}
-                      onChange={(e) =>
-                        updateLine(line.id, { provider: e.target.value as ProviderId })
-                      }
-                      className="mt-1 w-full rounded-lg border border-[#E5DEC9] bg-white px-3 py-2 text-sm text-[#1C1917] focus:border-[#EA580C] focus:outline-none"
-                    >
-                      {(Object.keys(PROVIDERS) as ProviderId[]).map((p) => (
-                        <option key={p} value={p}>
-                          {PROVIDERS[p].name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <EditorialSelect
+                    label="Provider"
+                    value={line.provider}
+                    options={(Object.keys(PROVIDERS) as ProviderId[]).map((p) => ({
+                      value: p,
+                      label: PROVIDERS[p].name,
+                    }))}
+                    onChange={(nextProvider) =>
+                      updateLine(line.id, { provider: nextProvider })
+                    }
+                  />
 
-                  <label className="block text-xs text-[#57534E]">
-                    Current Model
-                    <select
-                      value={line.modelId}
-                      onChange={(e) => updateLine(line.id, { modelId: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-[#E5DEC9] bg-white px-3 py-2 text-sm text-[#1C1917] focus:border-[#EA580C] focus:outline-none"
-                    >
-                      {providerModels.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name} (${m.inputPer1M}/{m.outputPer1M} per 1M)
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <EditorialSelect
+                    label="Current Model"
+                    value={line.modelId}
+                    options={providerModels.map((m) => ({
+                      value: m.id,
+                      label: m.name,
+                      hint: `$${m.inputPer1M}/$${m.outputPer1M}`,
+                    }))}
+                    onChange={(nextModelId) =>
+                      updateLine(line.id, { modelId: nextModelId })
+                    }
+                  />
 
                   <label className="block text-xs text-[#57534E]">
                     Requests / Month
@@ -409,22 +403,17 @@ export default function WorkloadCalculator() {
                     />
                   </label>
 
-                  <label className="block text-xs text-[#57534E]">
-                    Task Type
-                    <select
-                      value={line.taskType}
-                      onChange={(e) =>
-                        updateLine(line.id, { taskType: e.target.value as TaskType })
-                      }
-                      className="mt-1 w-full rounded-lg border border-[#E5DEC9] bg-white px-3 py-2 text-sm text-[#1C1917] focus:border-[#EA580C] focus:outline-none"
-                    >
-                      {(Object.keys(TASK_LABELS) as TaskType[]).map((t) => (
-                        <option key={t} value={t}>
-                          {TASK_LABELS[t]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <EditorialSelect
+                    label="Task Type"
+                    value={line.taskType}
+                    options={(Object.keys(TASK_LABELS) as TaskType[]).map((t) => ({
+                      value: t,
+                      label: TASK_LABELS[t],
+                    }))}
+                    onChange={(nextTaskType) =>
+                      updateLine(line.id, { taskType: nextTaskType })
+                    }
+                  />
 
                   <label className="block text-xs text-[#57534E]">
                     Avg Input Tokens / Req
@@ -456,24 +445,17 @@ export default function WorkloadCalculator() {
                     />
                   </label>
 
-                  <label className="block text-xs text-[#57534E]">
-                    Quality Requirement
-                    <select
-                      value={line.qualityRequirement}
-                      onChange={(e) =>
-                        updateLine(line.id, {
-                          qualityRequirement: e.target.value as QualityRequirement,
-                        })
-                      }
-                      className="mt-1 w-full rounded-lg border border-[#E5DEC9] bg-white px-3 py-2 text-sm text-[#1C1917] focus:border-[#EA580C] focus:outline-none"
-                    >
-                      {(Object.keys(QUALITY_LABELS) as QualityRequirement[]).map((q) => (
-                        <option key={q} value={q}>
-                          {QUALITY_LABELS[q]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <EditorialSelect
+                    label="Quality Requirement"
+                    value={line.qualityRequirement}
+                    options={(Object.keys(QUALITY_LABELS) as QualityRequirement[]).map((q) => ({
+                      value: q,
+                      label: QUALITY_LABELS[q],
+                    }))}
+                    onChange={(nextQuality) =>
+                      updateLine(line.id, { qualityRequirement: nextQuality })
+                    }
+                  />
 
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block text-xs text-[#57534E]">
@@ -593,7 +575,7 @@ export default function WorkloadCalculator() {
                 <button
                   type="button"
                   onClick={() => setShowMeterlineModal((v) => !v)}
-                  className="rounded-lg bg-[#15803D] px-4 py-2 text-xs font-display text-lg text-[#1C1917] hover:bg-[#166534]"
+                  className="rounded-lg bg-[#15803D] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534]"
                 >
                   {showMeterlineModal ? "Hide Setup Brief" : "Request Meterline Gateway"}
                 </button>
@@ -700,7 +682,7 @@ export default function WorkloadCalculator() {
                     </span>
                   )}
                   {item.meterlineSavings > 0 && (
-                    <span className="rounded bg-[#EFECE6] px-2 py-0.5 font-mono text-emerald-300">
+                    <span className="rounded bg-[#EFECE6] px-2 py-0.5 font-mono text-[#15803D]">
                       Meterline: -{formatUsd(item.meterlineSavings)}
                     </span>
                   )}
@@ -729,10 +711,10 @@ export default function WorkloadCalculator() {
                           {formatUsd(opt.monthlyCostAtList)}
                         </span>
                       </div>
-                      <p className="mt-1 text-slate-400">
+                      <p className="mt-1 text-[#78716C]">
                         {opt.providerName} · {opt.tier} tier
                       </p>
-                      <p className="mt-1 text-slate-400">{opt.tradeoffNote}</p>
+                      <p className="mt-1 text-[#57534E]">{opt.tradeoffNote}</p>
                     </div>
                   ))}
                 </div>
