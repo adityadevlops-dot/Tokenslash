@@ -32,9 +32,12 @@ All dollar math is **100% deterministic**—LLMs are used strictly for optional 
 
 ## Live Demo, Screenshots & Video
 
-- **Live Deployed URL:** *Pending Vercel deployment (see Deploy steps below)*
+- **Live Deployed URL:** [https://tokenslash.vercel.app/](https://tokenslash.vercel.app/)
 - **Demo Video:** *Pending recording link*
-- **Screenshots:** *3+ screenshots to be added in `docs/screenshots/` after Vercel deploy*
+- **Screenshots:**
+  - ![TokenSlash Hero and Natural-Language Intake](./docs/screenshots/01-hero-intake.png)
+  - ![TokenSlash Workload Calculator Form](./docs/screenshots/02-workload-form.png)
+  - ![TokenSlash Deterministic Cost Breakdown](./docs/screenshots/03-cost-breakdown.png)
 
 ---
 
